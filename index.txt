@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>소방관의 단어 구조 임무</title>
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap" rel="stylesheet">
+    <style>
+        /* 폰트 및 기본 설정 */
+        body {
+            font-family: 'Gowun Dodum', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #580F0F; /* 짙은 붉은 계열 배경 */
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            text-align: center;
+            overflow: hidden; /* 스크롤 방지 */
+        }
+
+        /* 게임 컨테이너 */
+        #game-container {
+            width: 90%;
+            max-width: 600px;
+            background-color: #580F0F; /* 배경 유지 */
+            border-radius: 15px;
+            padding: 20px 10px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5), 0 0 50px rgba(255, 69, 0, 0.4); /* 3D 및 불타는 효과 */
+            border: 5px solid #FF8C00;
+        }
+
+        /* 소방차 텍스트 박스 스타일 (Target Word) */
+        #word-display {
+            background: linear-gradient(to right, #FF4500, #FF0000); /* 소방차 빨강 그라데이션 */
+            border: 4px solid #D4B45A; /* 금속/노란색 테두리 */
+            border-radius: 15px 15px 0 0;
+            padding: 15px 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 0 #990000, 0 10px 15px rgba(0, 0, 0, 0.7); /* 입체감 */
+            font-size: 1.5em;
+            font-weight: bold;
+            text-shadow: 2px 2px 2px #000;
+            position: relative;
+            z-index: 10;
+        }
+
+        #word-display::before {
+            content: "🚒 구조 요청";
+            display: block;
+            font-size: 0.7em;
+            color: #FFFF00;
+            margin-bottom: 5px;
+            text-shadow: none;
+        }
+
+        /* 사다리 및 캐릭터 영역 */
+        #ladder-area {
+            position: relative;
+            height: 250px; /* 공간 확보 */
+            margin: 0 auto 30px;
+            background-image: linear-gradient(to bottom, #A0522D, #8B4513); /* 나무 사다리 배경 */
+            width: 30px;
+            border-radius: 5px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5); /* 나무 입체감 */
+        }
+        
+        /* 소방관 캐릭터 */
+        #firefighter {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 3em;
+            transition: bottom 1.5s ease-out; /* 이동 애니메이션 */
+            z-index: 15;
+            bottom: 200px; /* 초기 위치 (상단) */
+        }
+
+        /* 보기 버튼 컨테이너 */
+        #options-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            padding: 10px;
+        }
+
+        /* 불꽃 모양 버튼 스타일 */
+        .flame-button {
+            background: linear-gradient(145deg, #FFD700, #FF8C00, #FF4500); /* 노랑-주황-빨강 그라데이션 */
+            border: none;
+            color: #000; /* 글씨 색상 */
+            padding: 15px 10px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #CD5C5C, 0 8px 15px rgba(255, 69, 0, 0.8); /* 3D 및 불꽃 그림자 */
+            transition: all 0.2s;
+            text-shadow: 1px 1px 0 #FFF;
+
+            /* 불꽃 모양 만들기 (border-radius 이용) */
+            border-radius: 50% 50% 10% 10% / 60% 60% 40% 40%;
+            position: relative;
+        }
+
+        .flame-button:hover {
+            box-shadow: 0 2px 0 #CD5C5C, 0 5px 10px rgba(255, 69, 0, 1);
+            transform: translateY(3px);
+        }
+
+        .flame-button:active {
+            box-shadow: none;
+            transform: translateY(6px);
+        }
+
+        /* 정답/오답 피드백 스타일 */
+        .correct {
+            background: linear-gradient(145deg, #32CD32, #008000) !important; /* 녹색 */
+            color: white !important;
+            box-shadow: 0 5px 0 #006400 !important;
+        }
+
+        .incorrect {
+            background: linear-gradient(145deg, #FF6347, #B22222) !important; /* 주홍색 */
+            color: white !important;
+            box-shadow: 0 5px 0 #8B0000 !important;
+        }
+
+        /* 점수 및 진행 상황 표시 */
+        #status-bar {
+            background-color: #1a1a1a;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 15px;
+            font-size: 1.1em;
+        }
+
+        /* 게임 오버 화면 */
+        #game-over-screen {
+            background-color: rgba(88, 15, 15, 0.95);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .retry-button {
+            background: linear-gradient(145deg, #FFD700, #FF8C00);
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            font-weight: bold;
+            border-radius: 10px;
+            margin-top: 20px;
+            box-shadow: 0 5px 0 #CD5C5C;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        
+        <div id="word-display">
+            </div>
+
+        <div id="ladder-area">
+            <span id="firefighter">🧑‍🚒</span>
+        </div>
+
+        <div id="options-container">
+            </div>
+
+        <div id="status-bar">
+            점수: <span id="score">0</span> / <span id="total-questions">0</span>
+        </div>
+    </div>
+
+    <div id="game-over-screen">
+        <h2>🔥 임무 완료! 🔥</h2>
+        <p style="font-size: 1.5em;">최종 점수: <span id="final-score">0</span>점</p>
+        <button class="retry-button" onclick="startGame()">다시 도전!</button>
+    </div>
+
+    <script>
+        // 1. 데이터 정의
+        const vocabulary = [
+            { word: "compassion", meaning: "연민", synonym: "Sympathy", antonym: "Indifference" },
+            { word: "cultivate", meaning: "기르다", synonym: "Foster", antonym: "Neglect" },
+            { word: "crucial", meaning: "결정적인", synonym: "Vital", antonym: "Trivial" },
+            { word: "accountability", meaning: "책임", synonym: "Responsibility", antonym: "Irresponsibility" },
+            { word: "perceive", meaning: "인식하다", synonym: "Recognize", antonym: "Overlook" },
+        ];
+
+        // 5개의 단어를 3가지 유형(뜻, 유의어, 반의어)으로 출제하여 총 15문제
+        let gameQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        const totalQuestions = vocabulary.length * 3;
+
+        // 모든 가능한 오답 후보 (뜻, 유의어, 반의어, 가짜 오답 포함)
+        const allAnswerCandidates = [
+            "연민", "Sympathy", "Indifference", "기르다", "Foster", "Neglect", "결정적인", "Vital", "Trivial",
+            "책임", "Responsibility", "Irresponsibility", "인식하다", "Recognize", "Overlook",
+            "유주하다", "Abandon", "계산하다", "Happiness", "Weak" /* 더 많은 가짜 오답 */
+        ];
+
+        // DOM 요소
+        const wordDisplay = document.getElementById('word-display');
+        const optionsContainer = document.getElementById('options-container');
+        const firefighter = document.getElementById('firefighter');
+        const scoreSpan = document.getElementById('score');
+        const totalQuestionsSpan = document.getElementById('total-questions');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const finalScoreSpan = document.getElementById('final-score');
+
+        // 2. 게임 초기화 및 문제 생성
+        function generateQuestions() {
+            gameQuestions = [];
+            const types = ['meaning', 'synonym', 'antonym'];
+            
+            vocabulary.forEach(item => {
+                types.forEach(type => {
+                    let questionText = item.word;
+                    let answerKey, promptType;
+
+                    if (type === 'meaning') {
+                        answerKey = item.meaning;
+                        promptType = "뜻을 골라 불을 꺼주세요";
+                    } else if (type === 'synonym') {
+                        answerKey = item.synonym;
+                        promptType = "유의어를 골라 불을 꺼주세요";
+                    } else { // antonym
+                        answerKey = item.antonym;
+                        promptType = "반의어를 골라 불을 꺼주세요";
+                    }
+
+                    gameQuestions.push({
+                        word: questionText,
+                        prompt: promptType,
+                        correctAnswer: answerKey
+                    });
+                });
+            });
+
+            // 문제 섞기 (Shuffle)
+            for (let i = gameQuestions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [gameQuestions[i], gameQuestions[j]] = [gameQuestions[j], gameQuestions[i]];
+            }
+        }
+
+        // 3. 문제 로드 및 UI 업데이트
+        function loadQuestion() {
+            if (currentQuestionIndex >= gameQuestions.length) {
+                showGameOver();
+                return;
+            }
+
+            const currentQ = gameQuestions[currentQuestionIndex];
+            
+            // 3-1. UI 초기화
+            optionsContainer.innerHTML = '';
+            wordDisplay.innerHTML = `<span style="font-size: 0.7em; color: #FFFF00; text-shadow: none;">${currentQ.prompt}</span><br><span>${currentQ.word}</span>`;
+            
+            // 소방관 초기 위치 (사다리 상단)로 이동
+            firefighter.style.bottom = '200px'; 
+
+            // 3-2. 옵션 생성
+            let options = [currentQ.correctAnswer];
+            let distractors = allAnswerCandidates.filter(ans => ans !== currentQ.correctAnswer && !vocabulary.some(v => v.word === ans));
+            
+            // 현재 문제의 오답을 제외한 다른 단어의 정답들도 오답 후보에 추가
+            vocabulary.forEach(v => {
+                if (v.word !== currentQ.word) {
+                    distractors.push(v.meaning, v.synonym, v.antonym);
+                }
+            });
+
+            // 중복 제거 및 섞기
+            distractors = Array.from(new Set(distractors)).filter(d => d !== currentQ.correctAnswer);
+            
+            // 4개의 오답 선택
+            for (let i = 0; options.length < 5 && i < distractors.length; i++) {
+                if (!options.includes(distractors[i])) {
+                     options.push(distractors[i]);
+                }
+            }
+            
+            // 옵션 섞기
+            for (let i = options.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [options[i], options[j]] = [options[j], options[i]];
+            }
+
+            // 3-3. 버튼 생성
+            options.forEach(option => {
+                const button = document.createElement('button');
+                button.classList.add('flame-button');
+                button.textContent = option;
+                button.onclick = () => checkAnswer(button, option);
+                optionsContainer.appendChild(button);
+            });
+            
+            // 상태바 업데이트
+            totalQuestionsSpan.textContent = totalQuestions;
+        }
+
+        // 4. 정답 확인
+        function checkAnswer(clickedButton, selectedOption) {
+            const currentQ = gameQuestions[currentQuestionIndex];
+            const isCorrect = selectedOption === currentQ.correctAnswer;
+            
+            // 모든 버튼 비활성화
+            Array.from(optionsContainer.children).forEach(btn => btn.disabled = true);
+
+            if (isCorrect) {
+                // 정답 처리
+                score++;
+                scoreSpan.textContent = score;
+                clickedButton.classList.add('correct');
+
+                // 소방관 하강 애니메이션
+                firefighter.style.bottom = '10px'; 
+                firefighter.textContent = '✅';
+
+                // 다음 문제로 이동
+                setTimeout(() => {
+                    currentQuestionIndex++;
+                    firefighter.textContent = '🧑‍🚒';
+                    loadQuestion();
+                }, 1600);
+            } else {
+                // 오답 처리
+                clickedButton.classList.add('incorrect');
+                firefighter.textContent = '❌';
+
+                // 정답 버튼 표시
+                Array.from(optionsContainer.children).find(btn => btn.textContent === currentQ.correctAnswer).classList.add('correct');
+
+                // 다음 문제로 이동 (지연 후)
+                setTimeout(() => {
+                    currentQuestionIndex++;
+                    firefighter.textContent = '🧑‍🚒';
+                    loadQuestion();
+                }, 2000);
+            }
+        }
+
+        // 5. 게임 오버
+        function showGameOver() {
+            finalScoreSpan.textContent = score;
+            document.getElementById('game-container').style.display = 'none';
+            gameOverScreen.style.display = 'flex';
+        }
+
+        // 6. 게임 시작
+        function startGame() {
+            score = 0;
+            currentQuestionIndex = 0;
+            scoreSpan.textContent = score;
+            
+            gameOverScreen.style.display = 'none';
+            document.getElementById('game-container').style.display = 'block';
+
+            // 소방관 초기화
+            firefighter.style.bottom = '200px';
+            firefighter.textContent = '🧑‍🚒';
+
+            generateQuestions();
+            loadQuestion();
+        }
+
+        // 페이지 로드 시 게임 시작
+        window.onload = startGame;
+    </script>
+</body>
+</html>
